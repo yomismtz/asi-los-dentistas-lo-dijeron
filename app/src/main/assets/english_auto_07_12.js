@@ -277,6 +277,9 @@
 
   function translateAnswer(s){
     if(!s)return s;
+    // Exact clinical answer override prevents cascading partial-word cleanup.
+    if(/^Identificar y eliminar posibles factores traumáticos$/i.test(String(s).trim()))
+      return "Identify and eliminate possible traumatic factors";
     let x=applyMap(s,T);
     x=applyMap(x,W);
     x=applyMap(x,EXTRA_TRANSLATIONS);
