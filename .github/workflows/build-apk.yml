@@ -2,7 +2,7 @@ name: Build Android Release
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, restore-reference-interface-current-banks ]
   workflow_dispatch:
 
 permissions:
