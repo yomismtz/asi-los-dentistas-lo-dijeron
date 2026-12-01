@@ -50,7 +50,6 @@ const BANK_FILES = [
   'bank44_original_44.json',
   'bank44_original_45.json',
   'nomenclatura_etimologia_300.json',
-  'expediente_clinico_300.json',
   'laboratorio_ortodoncia_ortopedia_300.json'
 ];
 
