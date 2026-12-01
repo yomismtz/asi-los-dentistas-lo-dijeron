@@ -196,6 +196,43 @@
     "sueño":"sleep","respiración":"breathing","oclusión":"occlusion","maloclusión":"malocclusion"
   };
 
+  // Terminology completion for ORG7-ORG12, scoped to this translation layer.
+  const EXTRA_TRANSLATIONS = {
+    "persistencia":"persistence","día":"day","noche":"night","amenazas":"threats","castigos":"punishments","humillación":"humiliation",
+    "terapia miofuncional":"myofunctional therapy","fonoaudiológica":"speech-language","justificada":"indicated","indicar":"recommend",
+    "amígdalas":"tonsils","otras":"other","estructuras":"structures","orofaríngeas":"oropharyngeal","solicitar":"request",
+    "médica":"medical","otorrinolaringológica":"otolaryngologic","sospecha":"suspected","coordinar":"coordinate",
+    "abordaje":"approach","odontológico":"dental","asumir":"assume","causalidad":"causation","única":"single",
+    "fatiga":"fatigue","músculos":"muscles","masticatorios":"masticatory","despertar":"awakening",
+    "lámina ungueal":"nail plate","lámina":"plate","ungueal":"nail","periungueales":"periungual",
+    "derivar":"refer","apoyo":"support","adicional":"additional","existe":"exists","afectación":"impact",
+    "emocional":"emotional","significativa":"significant","desgaste":"wear","abrasión":"abrasion","localizada":"localized",
+    "variables biomecánicas":"biomechanical variables","biomecánicas":"biomechanical","fuerzas":"forces",
+    "repetitivas":"repetitive","fricción":"friction","hiperqueratosis":"hyperkeratosis","limitación":"limitation",
+    "relacionado":"related","preferencia":"preference","síntomas":"symptoms","variación":"variation","ser":"be",
+    "requieren":"require","evaluación":"evaluation","clínica":"clinical","distribución":"distribution","simetría":"symmetry",
+    "contactos":"contacts","facetas":"facets","interferencias":"interferences","causa":"cause","descartar":"rule out",
+    "primero":"first","periodontal":"periodontal","restauración":"restoration","alta":"high","articulación":"joint",
+    "coexistencia":"coexistence","ronquido":"snoring","despertares":"awakenings","fragmentación":"fragmentation",
+    "demuestra":"demonstrates","causado":"caused","trastorno":"disorder","específico":"specific","propulsión":"propulsion",
+    "bolo":"bolus","contacto":"contact","adecuado":"appropriate","empuje":"thrust","interdental":"interdental",
+    "coordinación":"coordination","fase":"phase","faríngea":"pharyngeal","protección":"protection","vía aérea":"airway",
+    "labios":"lips","buccinadores":"buccinator muscles","suprahioideos":"suprahyoid","faríngeos":"pharyngeal",
+    "laríngeas":"laryngeal","coordinadas":"coordinated","ayuda":"helps","evitar":"avoid","sobrediagnóstico":"overdiagnosis",
+    "considerar":"consider","maduración":"maturation","patrón":"pattern","reposo":"rest","correlacionar":"correlate",
+    "habla":"speech","incompetencia labial":"lip incompetence","alteraciones dentoalveolares":"dentoalveolar alterations",
+    "esqueléticas":"skeletal","características anatómicas":"anatomical features","objetivo":"objective",
+    "interposición labial":"lip interposition","asociada":"associated","reducir":"reduce","estrategias conductuales":"behavioral strategies",
+    "factores funcionales":"functional factors","anatómicos":"anatomic","tratamiento ortodóncico":"orthodontic treatment",
+    "indicación diagnóstica":"diagnostic indication","ventaja":"benefit","respiratorios":"respiratory","musculares":"muscular",
+    "dentoesqueléticos":"dentoskeletal","atribuir":"attribute","hallazgo aislado":"isolated finding","cambio sagital":"sagittal change",
+    "observarse":"be observed","proclinación":"proclination","retroinclinación":"retroclination","algunos":"some","patrones":"patterns",
+    "conducta":"behavior","apropiada":"appropriate","lesión":"lesion","persiste":"persists","eliminar":"eliminate",
+    "factores traumáticos":"traumatic factors","plazo clínico apropiado":"appropriate clinical interval","documentar":"document",
+    "evolución":"progression","estudio adicional":"additional evaluation","no cicatriza":"does not heal","signos de alarma":"warning signs",
+    "posibles":"possible","si":"if","u":"or","ni":"or"
+  };
+
   function esc(s){return s.replace(/[.*+?^$()|[\]\\]/g,"\\$&");}
   function applyMap(s,map){
     let x=s;
@@ -211,6 +248,7 @@
     x=applyMap(x,P.reduce((o,[a,b])=>(o[a]=b,o),{}));
     x=applyMap(x,T);
     x=applyMap(x,W);
+    x=applyMap(x,EXTRA_TRANSLATIONS);
     x=x.replace(/\\s+/g," ").replace(/\\s+([,.])/g,"$1").trim();
     return x;
   }
@@ -241,6 +279,7 @@
     if(!s)return s;
     let x=applyMap(s,T);
     x=applyMap(x,W);
+    x=applyMap(x,EXTRA_TRANSLATIONS);
     return x.replace(/\\s+/g," ").trim();
   }
 
