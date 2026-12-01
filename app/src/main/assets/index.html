@@ -2,177 +2,98 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#071824">
-  <title>Así los dentistas lo dijeron</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#F7FBFF">
+  <title>Así los Dentistas lo Dijeron</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="v2.css">
+  <link rel="stylesheet" href="tvshow.css">
+  <link rel="stylesheet" href="specialties.css">
+  <link rel="stylesheet" href="careo.css">
+  <link rel="stylesheet" href="narrator.css">
+  <link rel="stylesheet" href="offline-classroom.css">
+  <link rel="stylesheet" href="round-polish.css">
+  <link rel="stylesheet" href="v3.css">
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="engagement.css">
+  <link rel="stylesheet" href="cpu-opponent.css">
 </head>
 <body>
-  <div class="languageSwitch" aria-label="Idioma y narración">
-    <button type="button" data-lang="es" aria-label="Español">ES</button>
-    <button type="button" data-lang="en" aria-label="English">EN</button>
-    <button id="voiceToggle" class="voiceToggle" type="button" aria-label="Activar o silenciar narradora" title="Narradora">🔊</button>
-  </div>
-
-  <main id="home" class="screen home simpleHome">
-    <div class="homeGlow homeGlowOne" aria-hidden="true"></div>
-    <div class="homeGlow homeGlowTwo" aria-hidden="true"></div>
-    <div class="homeLayout">
-      <section class="homeHero">
-        <div class="brandTag"><span class="brandDot"></span> CONCURSO ODONTOLÓGICO</div>
-        <img class="homeLogo" src="logo_tucan.png" alt="Así los dentistas lo dijeron">
-        <h1 class="simpleTitle">Así los dentistas<br><em>lo dijeron</em></h1>
-        <img class="brandSlogan" src="slogan_tucan.png" alt="¡El reto odontológico de conocimientos!">
-        <div class="gameFacts">
-          <div><strong>08</strong><span>RONDAS</span></div>
-          <div><strong>20″</strong><span>POR TURNO</span></div>
-          <div><strong>3–7</strong><span>RESPUESTAS</span></div>
-        </div>
-      </section>
-
-      <section class="setupPanel" aria-labelledby="setupTitle">
-        <div class="setupPanelTop">
-          <span class="setupStep">PREPARA LA PARTIDA</span>
-          <span class="setupSpark" aria-hidden="true">✦</span>
-        </div>
-        <h2 id="setupTitle">¿Listos para jugar?</h2>
-        <p class="setupIntro">Elige el área y reúne a los equipos. El banco completo está disponible.</p>
-
-        <label class="fieldLabel" for="setupCategory">ÁREA DE ODONTOLOGÍA</label>
-        <select id="setupCategory" class="setupSelect">
-          <option value="">Todas las áreas · banco completo</option>
-        </select>
-
-        <label class="fieldLabel">MODALIDAD</label>
-        <div class="modeChoices" role="group" aria-label="Modalidad de juego">
-          <button id="setupModeDuo" class="modeChoice" type="button" aria-pressed="false">
-            <span class="modeIcon">⚡</span><span><b>Duelo</b><small>1 contra 1</small></span>
-          </button>
-          <button id="setupModeTeams" class="modeChoice selected" type="button" aria-pressed="true">
-            <span class="modeIcon">👥</span><span><b>Equipos</b><small>Compitan en grupo</small></span>
-          </button>
-        </div>
-
-        <div id="teamSizeControl" class="teamSizeControl">
-          <label class="fieldLabel" for="setupTeamSize">INTEGRANTES POR EQUIPO</label>
-          <select id="setupTeamSize" class="setupSelect">
-            <option value="2" selected>2 integrantes</option>
-            <option value="3">3 integrantes</option>
-            <option value="4">4 integrantes</option>
-            <option value="5">5 integrantes</option>
-          </select>
-        </div>
-
-        <button id="simplePlay" class="simplePlay" type="button" disabled>
-          <span>INICIAR PARTIDA</span><span class="playArrow" aria-hidden="true">↗</span>
-        </button>
-        <p id="poolSummary" class="poolSummary" aria-live="polite">Preparando banco de preguntas…</p>
-        <p class="setupNote">La puntuación representa el valor dentro del juego; no sustituye el criterio clínico.</p>
-      </section>
+  <main id="home" class="screen home">
+    <div class="homeHero">
+      <img class="homeLogo" src="brand_logo.svg" alt="Logo de Así los Dentistas lo Dijeron">
+      <div class="homeTitle">Conocimiento que <span>sonríe</span></div>
+      <div class="homeSubtitle">PLATAFORMA EDUCATIVA DE ODONTOLOGÍA</div>
     </div>
-    <div class="homeFooter"><span>🦷 APRENDE · COMPITE · RECUERDA</span><span>Diseñado para estudiantes de odontología</span></div>
+    <div class="homeActions">
+      <button id="start" class="primary">PARTIDA EN EQUIPO</button>
+      <button id="help">¿CÓMO SE JUEGA?</button>
+    </div>
   </main>
-
-  <main id="game" class="screen gameScreen hidden" aria-live="polite">
-    <header class="gameTopbar">
-      <div class="miniBrand"><span class="miniTooth">🦷</span><span>ASÍ LOS DENTISTAS<br><b>LO DIJERON</b></span></div>
+  <main id="game" class="screen hidden" aria-live="polite">
+    <header class="topbar">
+      <button id="prev" class="iconBtn" aria-label="Ronda anterior">◀</button>
       <div class="roundInfo">
-        <span id="round" class="roundPill">RONDA 1 · ×1</span>
-        <span id="progress" class="progressPill">1 / 8</span>
-        <span id="turn" class="turnPill">TURNO: EQUIPO 1</span>
+        <span id="round">Ronda 1 · ×1</span>
+        <span id="progress">1 / 8</span>
+        <span id="turn">TURNO: EQUIPO 1</span>
       </div>
-      <div class="topActions">
-        <button id="next" class="nextRoundButton hidden" type="button" disabled>▶ SIGUIENTE RONDA</button>
-        <button id="exitGame" class="exitGameBtn" type="button" aria-label="Salir de la partida">SALIR ×</button>
-      </div>
+      <button id="soundToggle" class="iconBtn soundToggle" aria-label="Apagar todo el sonido" title="Sonido">🔊</button>
+      <button id="menu" class="iconBtn" aria-label="Menú">☰</button>
+      <button id="next" class="iconBtn" aria-label="Ronda siguiente">▶</button>
     </header>
-
     <section class="board">
       <div class="questionRow">
-        <div class="questionPanel">
-          <div class="questionEyebrow"><span class="liveDot"></span> PREGUNTA DE LA RONDA</div>
-          <h1 id="question" aria-live="polite"></h1>
+        <h1 id="question"></h1>
+        <div class="timerBox" title="Tiempo para responder">
+          <span>TIEMPO</span>
+          <div><strong id="timer">30</strong><small>s</small></div>
         </div>
-        <div class="scoreMeters">
-          <div class="timerBox" title="Tiempo para responder">
-            <span>TIEMPO</span><div><strong id="timer">20</strong><small>s</small></div>
-            <i>ÚLTIMOS 10 s · CUENTA EN BITS</i>
-          </div>
-          <div class="bank" title="Puntos acumulados en esta ronda">
-            <span>BANCO</span><strong id="bank">0</strong><small>PTS</small>
-          </div>
-        </div>
+        <div class="bank" title="Puntos revelados en esta ronda"><span>BANCO</span><strong id="bank">0</strong></div>
       </div>
-
-      <div class="careoLaunchRow">
-        <button id="startFaceoff" class="startFaceoffButton" type="button">▶ INICIAR RONDA</button>
-        <span id="careoHint" class="careoHint" role="status">La narradora leerá la pregunta y comenzará el careo.</span>
-      </div>
-
-      <div id="answerEntry" class="answerEntry hidden">
-        <div class="answerEntryTitle"><span class="answerIcon">✍</span><div><b>¡Es tu turno!</b><small>Escribe la respuesta o dicta con el micrófono.</small></div></div>
-        <div class="answerInputRow">
-          <input id="answerText" type="text" inputmode="text" autocomplete="off" placeholder="Escribe tu respuesta…" aria-label="Respuesta del equipo">
-          <button id="answerSubmit" class="answerSubmit" type="button">RESPONDER</button>
-          <button id="answerMic" class="answerMic" type="button" title="Responder por voz">🎤 VOZ</button>
-        </div>
-        <button id="teamBack" class="teamBack hidden" type="button">🤝 TEAM BACK · PONERSE DE ACUERDO</button>
-        <div id="voiceRecognized" class="voiceRecognized hidden" aria-live="polite">
-          <span id="voiceRecognizedText"></span>
-          <div class="voiceConfirmActions">
-            <button id="voiceConfirm" type="button">✓ CONFIRMAR</button>
-            <button id="voiceRepeat" type="button">↻ REPETIR</button>
-          </div>
-        </div>
-        <div id="answerFeedback" class="answerFeedback" aria-live="assertive"></div>
-      </div>
-
-      <div id="answers" class="answers" aria-label="Tablero de respuestas"></div>
-      <div id="faceoff" class="faceoff hidden" aria-live="polite">
-        <div class="faceoffCopy"><span class="faceoffKicker">⚡ CAREO EN CURSO</span><strong>¡Pulsa antes que el otro equipo!</strong><small>La narradora se detendrá al primer botón.</small></div>
-        <div class="faceoffButtons">
-          <button id="faceoffTeam1" type="button" aria-label="Botón de careo del equipo 1"><span>1</span><b>EQUIPO 1</b></button>
-          <button id="faceoffTeam2" type="button" aria-label="Botón de careo del equipo 2"><span>2</span><b>EQUIPO 2</b></button>
-        </div>
-      </div>
-
-
-      <aside id="learningCard" class="learningCard hidden" aria-live="polite">
-        <span class="learningKicker">🧠 PARA RECORDAR</span>
-        <strong id="learningAnswer"></strong>
-        <p id="learningSource"></p>
-      </aside>
-
-      <div class="boardBottom">
-        <div id="strikes" class="strikes" aria-label="Errores"></div>
-        <button id="revealRemaining" class="revealRemaining hidden" type="button" disabled>👁 REVELAR RESPUESTAS RESTANTES</button>
-      </div>
+      <div id="answers" class="answers"></div>
+      <div id="strikes" class="strikes" aria-label="Errores"></div>
     </section>
-
     <footer class="scorebar">
-      <section class="team teamOne"><div class="teamName">EQUIPO 1</div><strong id="s1">0</strong><small>PUNTOS</small></section>
-      <section class="scoreCenter"><span>MARCADOR</span><b>VS</b><span>8 RONDAS</span></section>
-      <section class="team teamTwo"><div class="teamName">EQUIPO 2</div><strong id="s2">0</strong><small>PUNTOS</small></section>
+      <section class="team teamOne">
+        <button class="teamName" data-team="1">EQUIPO 1</button>
+        <strong id="s1">0</strong>
+        <button class="award" data-team="1">DAR BANCO</button>
+      </section>
+      <section class="centerControls">
+        <button id="buzz" class="danger">✖ ERROR</button>
+        <button id="undo" title="Deshacer última asignación">↶</button>
+        <button id="resetRound" title="Reiniciar ronda">↻ RONDA</button>
+      </section>
+      <section class="team teamTwo">
+        <button class="teamName" data-team="2">EQUIPO 2</button>
+        <strong id="s2">0</strong>
+        <button class="award" data-team="2">DAR BANCO</button>
+      </section>
     </footer>
   </main>
-
-  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Resumen de partida">
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modalCard">
-      <button id="closeModal" class="closeBtn" type="button" aria-label="Cerrar">×</button>
+      <button id="closeModal" class="closeBtn">×</button>
       <div id="modalContent"></div>
     </div>
   </div>
-  <div id="strikeFlash" class="strikeFlash hidden" aria-hidden="true"><div>✖ ✖ ✖</div></div>
-
-  <audio id="sndStart" src="sonido principal.mp3" preload="auto"></audio>
+  <div id="strikeFlash" class="strikeFlash hidden"><div>✖ ✖ ✖</div></div>
+  <audio id="sndStart" src="intro_short.mp3" preload="auto"></audio>
   <audio id="sndGood" src="good.mp3" preload="auto"></audio>
   <audio id="sndBad" src="error.mp3" preload="auto"></audio>
-  <audio id="sndStrike1" src="primer strike.mp3" preload="auto"></audio>
-  <audio id="sndStrike23" src="segundo y tercer strike.mp3" preload="auto"></audio>
-  <audio id="sndFaceoff" src="faceoff_button.mp3" preload="auto"></audio>
-
-  <script src="i18n.js"></script>
-  <script src="narrator.js"></script>
+  <script src="questions-loader.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded',function(){
+      var b=document.getElementById('privacyBtn');
+      if(!b)return;
+      b.addEventListener('click',function(){
+        var url='https://yomismtz.github.io/100-dentistas-dijeron/privacy.html';
+        try{if(window.Android&&Android.openUrl){Android.openUrl(url);return;}}catch(_){}
+        window.open(url,'_blank');
+      });
+    });
+  </script>
   <script src="english_overrides_01.js"></script>
   <script src="english_overrides_02.js"></script>
   <script src="english_overrides_03.js"></script>
@@ -189,18 +110,31 @@
   <script src="english_overrides_05.js"></script>
   <script src="english_overrides_06.js"></script>
   <script src="english_auto_07_12.js"></script>
-  <script src="english_auto_19_24.js"></script>
   <script src="english_auto_13_18.js"></script>
+  <script src="english_auto_19_24.js"></script>
   <script src="english_auto_25_30.js"></script>
   <script src="english_auto_31.js"></script>
   <script src="english_auto_32_45.js"></script>
   <script src="english_auto_global_cleanup.js"></script>
   <script src="english_postprocess.js"></script>
   <script src="app.js"></script>
-  <script src="performance.js"></script>
-  <script src="flow_polish.js"></script>
-  <script src="voice_polish.js"></script>
-  <script src="stats.js"></script>
-  <script src="achievements.js"></script>
+  <script src="characters.js"></script>
+  <script src="v2.js"></script>
+  <script src="v2-extras.js"></script>
+  <script src="specialties.js"></script>
+  <script src="tvshow.js"></script>
+  <script src="careo.js"></script>
+  <script src="narrator.js"></script>
+  <script src="offline-remote.js"></script>
+  <script src="offline-modes.js"></script>
+  <script src="offline-tools.js"></script>
+  <script src="round-polish.js"></script>
+  <script src="v3-core.js"></script>
+  <script src="v3-academic.js"></script>
+  <script src="v3-show.js"></script>
+  <script src="audio-dynamics.js"></script>
+  <script src="quick-streak.js"></script>
+  <script src="engagement.js"></script>
+  <script src="cpu-opponent.js"></script>
 </body>
 </html>

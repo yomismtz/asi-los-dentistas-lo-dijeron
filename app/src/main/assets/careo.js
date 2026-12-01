@@ -1,275 +1,236 @@
-/* Careo modular recuperado de la primera versión, adaptado al banco y audios actuales. */
 'use strict';
-(() => {
-  let state = null;
-  const sound = id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    try { el.pause(); el.currentTime = 0; const p = el.play(); if (p?.catch) p.catch(() => {}); } catch (_) {}
+
+// Careo de pulsadores · v2.5
+const CAREO_VERSION = '2.6-narrated-faceoff-beta';
+const careoLegacyFaceoff = v2StartFaceoff;
+const careoOriginalSpeechResult = window.onSpeechResult;
+const careoOriginalShowRound = showRound;
+
+let careoState = null;
+let careoTimerHandle = null;
+let careoIntroStopHandle = null;
+
+function careoStopClock(){
+  if(careoTimerHandle){ clearInterval(careoTimerHandle); careoTimerHandle=null; }
+}
+
+function careoLockBoard(locked=true){
+  const game=$('#game');
+  if(game) game.classList.toggle('careoLocked', !!locked);
+}
+
+function careoPlayLongIntro(){
+  const s=$('#sndStart');
+  if(!s || (typeof v2Sound!=='undefined' && !v2Sound)) return;
+  try{
+    clearTimeout(careoIntroStopHandle);
+    s.pause();
+    s.currentTime=0;
+    s.loop=false;
+    s.volume=.72;
+    const p=s.play();
+    if(p&&p.catch)p.catch(()=>{});
+    // Pista completa de una sola reproducción: no loop y sin corte por cambios de pantalla.
+    // El narrador solo reduce el volumen temporalmente; la música termina por sí sola.
+  }catch(_){}
+}
+
+function careoStopIntro(fade=false){
+  clearTimeout(careoIntroStopHandle);
+  const s=$('#sndStart'); if(!s)return;
+  if(!fade){try{s.loop=false;s.pause();s.currentTime=0;}catch(_){} return;}
+  let vol=Number(s.volume)||.72;
+  const id=setInterval(()=>{
+    vol=Math.max(0,vol-.03);
+    try{s.volume=vol;}catch(_){}
+    if(vol<=0){
+      clearInterval(id);
+      try{s.loop=false;s.pause();s.currentTime=0;s.volume=.72;}catch(_){}
+    }
+  },120);
+}
+
+function careoTeamLabel(team){
+  const c=typeof characterFor==='function'?characterFor(team):null;
+  return `${c?.icon||''} ${v2Escape(teamNames[team])}`;
+}
+
+function careoQuestionScreen(){
+  const q=questions[roundIndex];
+  if(!q)return;
+  stopTimer(); careoStopClock(); careoLockBoard(true);
+  phase='faceoff';
+  if(typeof tvShowCue==='function') tvShowCue(`RONDA ${roundIndex+1}`,'🎤 ESCUCHA LA PREGUNTA','round',950);
+  openModal(`
+    <div class="careoQuestionScreen">
+      <div class="careoKicker">🎤 CAREO · RONDA ${roundIndex+1}</div>
+      <h2>${v2Escape(q.q)}</h2>
+      <div class="careoListenState">🔊 La voz del presentador está leyendo la pregunta…</div>
+      <p>Los pulsadores aparecerán cuando termine la lectura. <b>El tiempo todavía no corre.</b></p>
+      <button id="careoSkipRead" class="secondaryWide">⏭ OMITIR LECTURA</button>
+    </div>`);
+  const close=$('#closeModal'); if(close)close.classList.add('careoNoClose');
+  let advanced=false;
+  const proceed=()=>{
+    if(advanced)return;
+    advanced=true;
+    if(typeof narratorStop==='function')narratorStop();
+    if(typeof tvSfx==='function')tvSfx('ready');
+    setTimeout(careoShowBuzzers,420);
   };
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const teamLabel = team => esc(window.DentistasTeamNames?.[team] || (typeof teamNames !== 'undefined' ? teamNames[team] : (team ? 'EQUIPO 2' : 'EQUIPO 1')));
-  const question = () => questions?.[roundIndex] || null;
-  const lockBoard = locked => {
-    document.querySelectorAll('#answers button').forEach((b,i) => {
-      b.disabled = !!locked || !!revealed?.[i];
-      b.style.pointerEvents = locked ? 'none' : '';
-    });
+  $('#careoSkipRead').onclick=proceed;
+  if(typeof narratorReadQuestion==='function') narratorReadQuestion(proceed);
+  else setTimeout(proceed,700);
+}
+
+function careoShowBuzzers(){
+  const q=questions[roundIndex];
+  if(!q)return;
+  careoState={first:null,second:null,attempts:0,answerIdx:null};
+  openModal(`
+    <div class="careoBuzzScreen">
+      <div class="careoKicker">⚡ ¿QUIÉN CONTESTA PRIMERO?</div>
+      <h2>${v2Escape(q.q)}</h2>
+      <p>El primer botón que se presione bloquea al otro equipo.</p>
+      <div class="careoBuzzers">
+        <button id="careoBuzz1" class="careoBuzzer teamA"><span>${careoTeamLabel(0)}</span><b>¡PRESIONAR!</b></button>
+        <button id="careoBuzz2" class="careoBuzzer teamB"><span>${careoTeamLabel(1)}</span><b>¡PRESIONAR!</b></button>
+      </div>
+    </div>`);
+  const close=$('#closeModal'); if(close)close.classList.add('careoNoClose');
+  const buzz=(team)=>{
+    if(!careoState || careoState.first!==null)return;
+    careoState.first=team;careoState.second=1-team;
+    const a=$('#careoBuzz1'),b=$('#careoBuzz2');
+    [a,b].forEach(x=>{if(x)x.disabled=true;});
+    const winner=team===0?a:b;
+    if(winner)winner.classList.add('buzzWinner');
+    if(typeof tvSfx==='function')tvSfx('buzzerHit');
+    if(typeof tvVibrate==='function')tvVibrate(45);
+    setTimeout(()=>careoAsk(team,false),360);
   };
-  const showModal = html => {
-    const close = document.querySelector('#closeModal');
-    if (close) close.classList.add('careoNoClose');
-    openModal('<div class="careoModal">' + html + '</div>');
-  };
-  const closeCareo = () => {
-    const close = document.querySelector('#closeModal');
-    if (close) close.classList.remove('careoNoClose');
-    try { window.DentistasNarrator?.stop?.(); } catch (_) {}
-    closeModal(false);
-  };
-  const setModalAction = (id, fn) => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('click', fn);
-  };
-  function questionScreen() {
-    const q = question();
-    if (!q || phase === 'over' || gamePaused) return;
-    // Una misma ronda solo puede abrir un careo. Evita reiniciar el estado
-    // si el botón de inicio recibe doble clic o un evento duplicado.
-    if (state || careoStartedThisRound || faceoffDoneThisRound) return;
+  $('#careoBuzz1').addEventListener('pointerdown',()=>buzz(0),{once:true});
+  $('#careoBuzz2').addEventListener('pointerdown',()=>buzz(1),{once:true});
+}
+
+function careoStartAnswerClock(team,isSecond){
+  careoStopClock();
+  let remaining=v2TimerSeconds;
+  const el=$('#careoSeconds');
+  if(el)el.textContent=String(remaining);
+  careoTimerHandle=setInterval(()=>{
+    remaining-=1;
+    if(el){el.textContent=String(Math.max(0,remaining));el.classList.toggle('urgent',remaining<=3);}
+    if(remaining<=3&&remaining>0&&typeof tvSfx==='function')tvSfx('tick');
+    if(remaining<=0){
+      careoStopClock();
+      careoFail(team,isSecond,'TIEMPO AGOTADO');
+    }
+  },1000);
+}
+
+function careoAsk(team,isSecond){
+  careoState.attempts=isSecond?2:1;
+  v2VoiceTarget='careo';
+  const q=questions[roundIndex];
+  openModal(`
+    <div class="careoAnswerScreen">
+      <div class="careoKicker">${isSecond?'↪ SEGUNDA OPORTUNIDAD':'⚡ GANÓ EL PULSADOR'}</div>
+      <h2>${careoTeamLabel(team)}</h2>
+      <p class="careoQuestionSmall">${v2Escape(q.q)}</p>
+      <div class="careoClock"><span>TIEMPO</span><b id="careoSeconds">${v2TimerSeconds}</b><small>s</small></div>
+      <div class="careoAnswerEntry">
+        <input id="careoInput" autocomplete="off" placeholder="Respuesta del equipo">
+        <button id="careoMic">🎙️</button>
+      </div>
+      <button id="careoSubmit" class="setupStart">COMPROBAR RESPUESTA</button>
+    </div>`);
+  const close=$('#closeModal'); if(close)close.classList.add('careoNoClose');
+  $('#careoMic').onclick=()=>v2Speak('careo');
+  $('#careoSubmit').onclick=()=>careoCheck(team,isSecond);
+  $('#careoInput').addEventListener('keydown',e=>{if(e.key==='Enter')careoCheck(team,isSecond);});
+  careoStartAnswerClock(team,isSecond);
+}
+
+function careoCheck(team,isSecond){
+  const input=$('#careoInput');
+  const text=(input?.value||'').trim();
+  if(!text)return;
+  careoStopClock();
+  const m=v2Match(text,questions[roundIndex]);
+  if(m&&m.score>=.84) return careoCorrect(team,m);
+  if(m&&m.score>=.64){
+    openModal(`<h2>🎓 DECISIÓN DEL DOCENTE</h2>
+      <p>Se respondió: <b>${v2Escape(text)}</b></p>
+      <p>¿Aceptar como <b>${v2Escape(m.label)}</b>?</p>
+      <div class="menuStack"><button id="careoAccept">✅ ACEPTAR</button><button id="careoReject">❌ NO ES CORRECTA</button></div>`);
+    const close=$('#closeModal'); if(close)close.classList.add('careoNoClose');
+    $('#careoAccept').onclick=()=>careoCorrect(team,m);
+    $('#careoReject').onclick=()=>careoFail(team,isSecond,'RESPUESTA INCORRECTA');
+    return;
+  }
+  careoFail(team,isSecond,'RESPUESTA INCORRECTA');
+}
+
+function careoFail(team,isSecond,reason){
+  careoStopClock();
+  if(typeof tvSfx==='function')tvSfx('buzz');
+  if(typeof tvVibrate==='function')tvVibrate([70,35,70]);
+  if(typeof v2React==='function')v2React(team,'bad');
+
+  if(!isSecond){
+    const other=1-team;
+    openModal(`<div class="careoFailScreen"><div class="careoBigX">✖</div><h2>${v2Escape(reason)}</h2><p>Ahora responde <b>${careoTeamLabel(other)}</b>.</p></div>`);
+    const close=$('#closeModal'); if(close)close.classList.add('careoNoClose');
+    setTimeout(()=>careoAsk(other,true),850);
+    return;
+  }
+
+  bank=0;updateBankUI();strikes=0;updateStrikesUI();phase='over';
+  openModal(`<div class="careoFailScreen"><div class="careoBigX">✖ ✖</div><h2>NINGÚN EQUIPO ACERTÓ</h2><p>La ronda termina sin puntos y se pasa a la siguiente.</p><button id="careoNextNow" class="setupStart">SIGUIENTE RONDA ▶</button></div>`);
+  const close=$('#closeModal'); if(close)close.classList.add('careoNoClose');
+  let advanced=false;
+  const go=()=>{if(advanced)return;advanced=true;careoStopClock();const close=$('#closeModal');if(close)close.classList.remove('careoNoClose');closeModal(false);careoLockBoard(true);nextRound();};
+  $('#careoNextNow').onclick=go;
+  setTimeout(go,1800);
+}
+
+function careoCorrect(team,m){
+  careoStopClock();
+  currentTeam=team;phase='play';strikes=0;updateStrikesUI();
+  closeModal(false);careoLockBoard(false);updateTurnUI();
+  const close=$('#closeModal'); if(close)close.classList.remove('careoNoClose');
+  if(typeof tvSfx==='function'){tvSfx(m.idx===0?'topAnswer':'correct');tvSfx('applause');}
+  if(typeof tvVibrate==='function')tvVibrate(35);
+  if(typeof v2Host==='function')v2Host(`${teamNames[team]} gana el careo y toma el tablero.`,'good');
+  const btn=$('#answers')?.children[m.idx];
+  if(btn && !revealed[m.idx]) revealAnswer(m.idx,btn);
+  else startTimer();
+}
+
+v2StartFaceoff=function(sudden=false){
+  if(sudden) return careoLegacyFaceoff(true);
+  if(phase==='over')return;
+  careoQuestionScreen();
+};
+
+showRound=function(reset=true){
+  careoOriginalShowRound(reset);
+  if(reset){
     stopTimer();
-    window.DentistasNarrator?.stop?.();
-    state = { first:null, second:null, attempts:0 };
-    phase = 'play';
-    faceoffActive = false;
-    faceoffDoneThisRound = false;
-    careoStartedThisRound = true;
-    questionVisibleThisRound = true;
-    turnResolving = false;
-    document.querySelector('#question').textContent = qText(q);
-    document.querySelector('#faceoff')?.classList.add('hidden');
-    document.querySelector('#answerEntry')?.classList.add('hidden');
-    lockBoard(true);
-    updateCareoButton();
-    updateTurnUI();
-    sound('sndStart');
-    showModal(
-      '<div class="careoKicker">🎤 CAREO · RONDA ' + (roundIndex+1) + '</div>' +
-      '<h2>' + esc(qText(q)) + '</h2>' +
-      '<p class="careoListenState">🔊 Escucha la pregunta. El moderador decide cuándo abrir los pulsadores.</p>' +
-      '<div class="careoActions"><button id="careoShowBuzzers" class="careoPrimary">MOSTRAR PULSADORES</button><button id="careoSkipRead" class="careoSecondary">OMITIR LECTURA</button></div>'
-    );
-    const spoken = narrate(qText(q), {lang:qVoiceLang(q),rate:.91});
-    if (spoken === false) {
-      const note = document.querySelector('.careoListenState');
-      if (note) note.textContent = 'La narración no está disponible. Puedes mostrar los pulsadores.';
-    }
-    setModalAction('careoShowBuzzers', showBuzzers);
-    setModalAction('careoSkipRead', () => { window.DentistasNarrator?.stop?.(); showBuzzers(); });
-    saveActiveGame();
+    phase='faceoff';
+    careoLockBoard(true);
   }
-  function showBuzzers() {
-    if (!state || phase === 'over') return;
-    window.DentistasNarrator?.stop?.();
-    sound('sndFaceoff');
-    faceoffActive = true;
-    faceoffDoneThisRound = false;
-    showModal(
-      '<div class="careoKicker">⚡ ¿QUIÉN CONTESTA PRIMERO?</div>' +
-      '<h2>' + esc(qText(question())) + '</h2><p>El primer pulsador bloquea al otro equipo.</p>' +
-      '<div class="careoBuzzers">' +
-      '<button id="careoBuzz1" class="careoBuzzer teamA"><span>' + teamLabel(0) + '</span><b>¡PRESIONAR!</b></button>' +
-      '<button id="careoBuzz2" class="careoBuzzer teamB"><span>' + teamLabel(1) + '</span><b>¡PRESIONAR!</b></button></div>'
-    );
-    const buzz = team => {
-      if (!state || state.first !== null || !faceoffActive) return;
-      state.first = team;
-      state.second = 1-team;
-      sound('sndFaceoff');
-      const one = document.getElementById('careoBuzz1');
-      const two = document.getElementById('careoBuzz2');
-      [one,two].forEach(b => { if (b) b.disabled = true; });
-      (team === 0 ? one : two)?.classList.add('buzzWinner');
-      showModal(
-        '<div class="careoKicker">🏁 GANÓ EL PULSADOR</div><h2>' + teamLabel(team) + '</h2>' +
-        '<p>El otro equipo queda en espera. Cuando el moderador lo indique, comienza la respuesta.</p>' +
-        '<button id="careoContinueAnswer" class="careoPrimary">CONTINUAR CON ' + teamLabel(team) + '</button>'
-      );
-      setModalAction('careoContinueAnswer', () => ask(team,false));
-      saveActiveGame();
-    };
-    setModalAction('careoBuzz1', () => buzz(0));
-    setModalAction('careoBuzz2', () => buzz(1));
-    saveActiveGame();
+};
+
+window.onSpeechResult=function(text){
+  if(v2VoiceTarget==='careo'&&$('#careoInput')){
+    $('#careoInput').value=String(text||'');
+    return;
   }
-  function ask(team, second) {
-    if (!state || phase === 'over' || !Number.isInteger(team) || (team !== 0 && team !== 1)) return;
-    if (second) {
-      if (state.first === null || team !== state.second || state.attempts !== 1) return;
-    } else if (state.first !== team || state.attempts !== 0) {
-      return;
-    }
-    state.attempts = second ? 2 : 1;
-    state.activeTeam = team;
-    faceoffActive = false;
-    faceoffDoneThisRound = true;
-    currentTeam = team;
-    turnResolving = false;
-    const q = question();
-    showModal(
-      '<div class="careoKicker">' + (second ? '↪ SEGUNDA OPORTUNIDAD' : '⚡ RESPONDE EL EQUIPO') + '</div>' +
-      '<h2>' + teamLabel(team) + '</h2><p class="careoQuestionSmall">' + esc(qText(q)) + '</p>' +
-      '<div class="careoAnswerEntry"><input id="careoInput" autocomplete="off" placeholder="Respuesta del equipo" aria-label="Respuesta del equipo"><button id="careoMic" class="careoSecondary" type="button">🎤 VOZ</button></div>' +
-      '<button id="careoSubmit" class="careoPrimary">COMPROBAR RESPUESTA</button>'
-    );
-    const input = document.getElementById('careoInput');
-    setModalAction('careoSubmit', () => check(team,second));
-    setModalAction('careoMic', startCareoVoice);
-    input?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check(team,second);}});
-    input?.focus();
-    updateTurnUI();
-    saveActiveGame();
-  }
-  function startCareoVoice() {
-    const input = document.getElementById('careoInput');
-    const lang = isEn() ? 'en-US' : 'es-MX';
-    if (window.AndroidVoice?.isAvailable?.()) {
-      window.__finalVoiceHandler = (text,ok) => {
-        window.__finalVoiceHandler = null;
-        if (ok && input) { input.value = String(text || ''); input.focus(); }
-      };
-      window.AndroidVoice.start(lang);
-      return;
-    }
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { const p=document.getElementById('careoFeedback') || document.createElement('p'); p.id='careoFeedback'; p.className='careoFeedback'; p.textContent='El reconocimiento de voz no está disponible.'; input?.after(p); return; }
-    const rec = new SR(); rec.lang=lang; rec.interimResults=false; rec.maxAlternatives=1;
-    rec.onresult=e=>{ if(input){input.value=e.results?.[0]?.[0]?.transcript || '';input.focus();} };
-    rec.onerror=()=>{ const p=document.getElementById('careoFeedback') || document.createElement('p'); p.id='careoFeedback'; p.className='careoFeedback'; p.textContent='No se entendió la respuesta. Intenta de nuevo.'; input?.after(p); };
-    try { rec.start(); } catch (_) {}
-  }
-  function check(team, second) {
-    if (!state || state.activeTeam !== team || state.attempts !== (second ? 2 : 1) || state.resolving) return;
-    const input = document.getElementById('careoInput');
-    const raw = String(input?.value || '').trim();
-    if (!raw) { input?.focus(); return; }
-    const result = matchTypedAnswerDetailed(raw);
-    if (result.status === 'ambiguous') {
-      const feedback = document.getElementById('careoFeedback');
-      if (feedback) feedback.textContent = 'La respuesta coincide con más de una opción. Precísala.';
-      else {
-        const p = document.createElement('p'); p.id='careoFeedback'; p.className='careoFeedback';
-        p.textContent='La respuesta coincide con más de una opción. Precísala.';
-        input?.after(p);
-      }
-      return;
-    }
-    state.resolving = true;
-    if (result.status === 'correct') return correct(team,result.index);
-    state.resolving = false;
-    fail(team,second);
-  }
-  function fail(team, second) {
-    if (!state || state.activeTeam !== team || state.attempts !== (second ? 2 : 1)) return;
-    sound(second ? 'sndStrike23' : 'sndBad');
-    if (!second) {
-      state.attempts = 1;
-      showModal(
-        '<div class="careoBigX">✖</div><div class="careoKicker">RESPUESTA INCORRECTA</div>' +
-        '<h2>Ahora tiene oportunidad ' + teamLabel(1-team) + '</h2>' +
-        '<p>El primer equipo ya utilizó su intento. El moderador puede entregar el turno al contrario.</p>' +
-        '<button id="careoOtherTeam" class="careoPrimary">DAR OPORTUNIDAD AL OTRO EQUIPO</button>'
-      );
-      setModalAction('careoOtherTeam', () => ask(1-team,true));
-      return;
-    }
-    bank = 0;
-    updateBankUI();
-    strikes = 0;
-    updateStrikesUI();
-    phase = 'over';
-    faceoffActive = false;
-    faceoffDoneThisRound = false;
-    lockBoard(true);
-    showModal(
-      '<div class="careoBigX">✖ ✖</div><div class="careoKicker">RONDA SIN PUNTOS</div>' +
-      '<h2>Ningún equipo acertó</h2><p>El banco queda en cero. El moderador decide cuándo continuar.</p>' +
-      '<button id="careoNextRound" class="careoPrimary">SIGUIENTE RONDA ▶</button>'
-    );
-    // nextRound() solo avanza cuando roundAdvanceReady está activo.
-    // Marcarlo aquí evita que el botón del modal parezca funcionar sin avanzar.
-    if (typeof setRoundAdvanceReady === 'function') setRoundAdvanceReady(true);
-    else if (typeof showRoundContinueButton === 'function') showRoundContinueButton();
-    setModalAction('careoNextRound', () => {
-      closeCareo();
-      state = null;
-      nextRound();
-    });
-    updateTurnUI();
-    saveActiveGame();
-  }
-  function correct(team,index) {
-    if (!state || state.activeTeam !== team || state.resolving !== true) return;
-    const q = question();
-    const btn = document.querySelectorAll('#answers button')[index];
-    if (!q || !btn) return;
-    currentTeam = team;
-    faceoffActive = false;
-    faceoffDoneThisRound = true;
-    phase = 'play';
-    turnResolving = false;
-    sound('sndGood');
-    closeCareo();
-    lockBoard(false);
-    updateTurnUI();
-    revealAnswer(index,btn);
-    state = null;
-    saveActiveGame();
-  }
-  function startCareo() {
-    if (state || careoStartedThisRound || faceoffDoneThisRound || phase === 'over' || gamePaused) return;
-    questionScreen();
-  }
-  beginTurnAfterQuestion = function(startCareo=false) {
-    if (!startCareo) return;
-    if (gamePaused || phase === 'over' || !gameVisible() || careoStartedThisRound) return;
-    startCareo();
-  };
-  startFaceoff = function() {
-    if (phase === 'steal') {
-      faceoffActive = false;
-      document.querySelector('#faceoff')?.classList.add('hidden');
-      document.querySelector('#answerEntry')?.classList.remove('hidden');
-      updateTurnUI();
-      return;
-    }
-    if (state && faceoffActive) { showBuzzers(); return; }
-    if (!careoStartedThisRound) questionScreen();
-  };
-  finishFaceoff = function(winner) {
-    if (!state || state.first !== null || !faceoffActive) return;
-    const team = Number(winner) === 1 ? 1 : 0;
-    state.first = team;
-    state.second = 1-team;
-    ask(team,false);
-  };
-  const start = document.getElementById('startFaceoff');
-  if (start) start.onclick = e => {
-    e.preventDefault();
-    if (gamePaused || phase === 'over' || careoStartedThisRound || faceoffDoneThisRound || state) return;
-    beginTurnAfterQuestion(true);
-  };
-  document.querySelector('#modal')?.addEventListener('click', event => {
-    if (state && event.target === document.querySelector('#modal')) {
-      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.();
-    }
-  }, true);
-  window.DentistasCareo = {start:startCareo, showBuzzers, ask, check, fail, getState:()=>state, version:'restored-manual-1'};
-  window.addEventListener('dentistas-language-changed', () => {
-    if (state && !document.querySelector('#modal')?.classList.contains('hidden')) {
-      // La partida conserva su estado; el contenido de la pregunta se vuelve a pintar en el idioma elegido.
-      const q = question(); if (q) document.querySelector('#question').textContent = qText(q);
-    }
-  });
-  console.info('[CAREO] estructura modular restaurada; banco y sonidos actuales conservados');
-})();
+  return careoOriginalSpeechResult(text);
+};
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden)careoStopClock();});
+
+setTimeout(careoPlayLongIntro,220);
