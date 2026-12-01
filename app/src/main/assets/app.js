@@ -504,7 +504,7 @@ function showHelp() {
       <li><b>DAR BANCO</b> queda como control manual del moderador.</li>
       <li>Después de la ronda 8 se muestra el marcador final y el ganador.</li>
     </ol>
-    <p>Base actual: <b>${questionPool.length || 116} preguntas</b>.</p>
+    <p>Base actual: <b>${questionPool.length || 0} preguntas</b>.</p>
   `);
 }
 
@@ -553,7 +553,7 @@ async function loadQuestionPool() {
     }).filter(q => q && q.q && Array.isArray(q.a) && q.a.length >= 3 && q.a.length <= 7);
     const seen = new Set();
     questionPool = combined.filter(q => {
-      const key = String(q.q || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();
+      const key = String(q.q || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
